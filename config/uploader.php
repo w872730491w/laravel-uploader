@@ -1,31 +1,38 @@
 <?php
 
+declare(strict_types=1);
+
 return [
+    /*
+    |--------------------------------------------------------------------------
+    | Forbidden Executable Extensions
+    |--------------------------------------------------------------------------
+    |
+    | File extensions that are always rejected regardless of scene or database
+    | configuration, preventing executable uploads on local or cloud storage.
+    |
+    */
+    'forbidden_extensions' => [
+        'php',
+        'phtml',
+        'phar',
+        'exe',
+        'sh',
+        'bat',
+        'cmd',
+        'ps1',
+        'dll',
+        'so',
+    ],
 
     /*
     |--------------------------------------------------------------------------
-    | 允许上传的类型
+    | Local Direct Upload Endpoint
     |--------------------------------------------------------------------------
     |
-    | mimetype参考 https://svn.apache.org/repos/asf/httpd/httpd/trunk/docs/conf/mime.types
+    | Named route used by the local driver when generating presigned upload
+    | descriptors. May be overridden per-call via PresignRequest::$localUploadUrl.
     |
     */
-    'allow' => [
-        'audio' => [
-            'mime' => ['audio/mpeg'],
-            'max_size' => 30,
-        ],
-        'video' => [
-            'mime' => ['video/mp4', 'video/quicktime', 'video/mpeg', 'video/avi'],
-            'max_size' => 30,
-        ],
-        'files' => [
-            'mime' => '*',
-            'max_size' => 30,
-        ],
-        'image' => [
-            'mime' => ['image/jpeg', 'image/png', 'image/gif'],
-            'max_size' => 30,
-        ],
-    ],
+    'local_upload_route' => 'uploader.local',
 ];

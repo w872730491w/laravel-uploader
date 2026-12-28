@@ -1,32 +1,32 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Lanyunit\FileSystem\Uploader;
 
-use Illuminate\Filesystem\FilesystemAdapter;
-use League\Flysystem\Filesystem;
-use Spatie\LaravelPackageTools\Package;
-use Spatie\LaravelPackageTools\PackageServiceProvider;
+use Illuminate\Support\ServiceProvider;
+use Lanyunit\FileSystem\Uploader\Drivers\AliyunOssDriver;
+use Lanyunit\FileSystem\Uploader\Drivers\LocalDriver;
+use Lanyunit\FileSystem\Uploader\Drivers\TencentCosDriver;
 
-class UploaderServiceProvider extends PackageServiceProvider
+class UploaderServiceProvider extends ServiceProvider
 {
-    public function configurePackage(Package $package): void
+    public function register(): void
     {
-        /*
-         * This class is a Package Service Provider
-         *
-         * More info: https://github.com/spatie/laravel-package-tools
-         */
-        $package
-            ->name('laravel-uploader')
-            ->hasConfigFile();
+        $this->mergeConfigFrom(__DIR__.'/../config/uploader.php', 'uploader');
+
+        $this->app->singleton(LocalDriver::class);
+        $this->app->singleton(AliyunOssDriver::class);
+        $this->app->singleton(TencentCosDriver::class);
+        $this->app->singleton(UploaderManager::class);
     }
 
-    public function bootingPackage()
+    public function boot(): void
     {
-        app('filesystem')->extend('uploader', function ($app, $config) {
-            $adapter = Uploader::getAdapter($config);
-
-            return new FilesystemAdapter(new Filesystem($adapter), $adapter, $config);
-        });
+        if ($this->app->runningInConsole()) {
+            $this->publishes([
+                __DIR__.'/../config/uploader.php' => config_path('uploader.php'),
+            ], 'uploader-config');
+        }
     }
 }
