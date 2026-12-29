@@ -2,6 +2,11 @@
 
 All notable changes to `laravel-uploader` will be documented in this file.
 
+## v2.1.0
+
+- 预签名支持可选 `portal`，按端和主体 ID 分区。启用时，本地接收接口校验凭证所属端。
+- 未提供 `local.disk` 时使用默认的 `public` 磁盘。
+
 ## v2.0.0
 
 ### Breaking Changes

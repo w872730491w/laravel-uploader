@@ -14,6 +14,43 @@ beforeEach(function (): void {
     Storage::fake('public');
 });
 
+it('isolates object keys, deduplication and ticket acceptance by portal', function (): void {
+    $manager = app(UploaderManager::class);
+    $file = UploadedFile::fake()->image('badge.png');
+    $config = ['dir_prefix' => 'media'];
+    $presign = fn (?string $portal, ?int $owner = 7) => $manager->presign($config, new PresignRequest(
+        filename: 'badge.png',
+        size: (int) $file->getSize(),
+        scene: 'image',
+        maxSizeBytes: 1048576,
+        allowedExtensions: ['png'],
+        allowedMimes: ['image/png'],
+        hash: hash_file('sha256', (string) $file->getRealPath()),
+        uploaderId: $owner,
+        localUploadUrl: 'https://assets.example.com/upload',
+        portal: $portal,
+    ));
+
+    $store = $presign('store');
+    expect($store->key)->toStartWith('media/store/7/image/');
+    foreach (['user', 'platform', null] as $portal) {
+        expect(fn () => $manager->receiveLocal($file, $store->fields['ticket'], $config, $portal))
+            ->toThrow(UploaderException::class, '上传凭证与当前端不匹配');
+    }
+    expect(fn () => $manager->receiveLocal($file, $presign(null)->fields['ticket'], $config, 'store'))
+        ->toThrow(UploaderException::class, '上传凭证与当前端不匹配');
+    Storage::disk('public')->assertMissing($store->key);
+
+    $manager->receiveLocal($file, $store->fields['ticket'], $config, 'store');
+    Storage::disk('public')->assertExists($store->key);
+    expect($presign('store')->alreadyExists)->toBeTrue()
+        ->and($presign('store', 8)->alreadyExists)->toBeFalse()
+        ->and($presign('user')->alreadyExists)->toBeFalse()
+        ->and($presign('platform')->alreadyExists)->toBeFalse()
+        ->and(fn () => $presign('../store'))->toThrow(UploaderException::class, '上传端标识或主体无效')
+        ->and(fn () => $presign('user', null))->toThrow(UploaderException::class, '上传端标识或主体无效');
+});
+
 it('issues a signed ticket and stores a valid local upload', function (): void {
     $manager = app(UploaderManager::class);
     $config = [

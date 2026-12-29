@@ -16,7 +16,7 @@ use Lanyunit\FileSystem\Uploader\UploaderManager;
 /**
  * @method static UploaderManager extend(UploadDriverInterface $driver)
  * @method static PresignResult presign(array<string, mixed> $config, PresignRequest $request)
- * @method static UploadResult receiveLocal(UploadedFile $file, string $ticket, array<string, mixed> $config)
+ * @method static UploadResult receiveLocal(UploadedFile $file, string $ticket, array<string, mixed> $config, ?string $portal = null)
  * @method static UploadResult verifyAliyunCallback(Request $request, array<string, mixed> $config)
  *
  * @see UploaderManager

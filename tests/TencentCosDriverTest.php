@@ -30,6 +30,8 @@ it('generates valid Tencent COS V5 PostObject policy and SHA-1 signature', funct
         maxSizeBytes: 50 * 1024 * 1024,
         allowedExtensions: ['mp4'],
         allowedMimes: ['video/*'],
+        uploaderId: 42,
+        portal: 'store',
     ));
 
     expect($result->driver)->toBe('tencent')
@@ -41,6 +43,8 @@ it('generates valid Tencent COS V5 PostObject policy and SHA-1 signature', funct
         ->and($result->fields['success_action_status'])->toBe('200');
 
     $policyJson = (string) base64_decode($result->fields['policy'], true);
+    expect($result->key)->toStartWith('weizhen/store/42/video/')
+        ->and(json_decode($policyJson, true)['conditions'])->toContain(['eq', '$key', $result->key]);
     $signKey = hash_hmac('sha1', $result->fields['q-key-time'], 'TestTencentSecretKey');
     $expectedSig = hash_hmac('sha1', sha1($policyJson), $signKey);
 

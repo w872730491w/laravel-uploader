@@ -66,8 +66,17 @@ final class UploaderManager
         }
 
         $normalizedHash = $this->normalizeHash($request->hash);
+        $dirPrefix = (string) ($config['dir_prefix'] ?? 'uploads/');
+        if ($request->portal !== null) {
+            if (preg_match('/^[a-z][a-z0-9_-]{0,63}$/D', $request->portal) !== 1 || ($request->uploaderId ?? 0) < 1) {
+                throw new UploaderException('上传端标识或主体无效', 422);
+            }
+
+            $dirPrefix = rtrim($dirPrefix, '/')."/{$request->portal}/{$request->uploaderId}/";
+        }
+
         $objectKey = $this->buildObjectKey(
-            dirPrefix: (string) ($config['dir_prefix'] ?? 'uploads/'),
+            dirPrefix: $dirPrefix,
             scene: $request->scene,
             extension: $extension,
             hash: $normalizedHash,
@@ -89,6 +98,7 @@ final class UploaderManager
             hash: $normalizedHash,
             uploaderId: $request->uploaderId,
             localUploadUrl: $request->localUploadUrl,
+            portal: $request->portal,
         );
 
         return $driver->presign($config, $sanitizedRequest, $objectKey);
@@ -99,9 +109,9 @@ final class UploaderManager
      *
      * @param  array<string, mixed>  $config
      */
-    public function receiveLocal(UploadedFile $file, string $ticket, array $config): UploadResult
+    public function receiveLocal(UploadedFile $file, string $ticket, array $config, ?string $portal = null): UploadResult
     {
-        return $this->localDriver->receive($file, $ticket, $config, $this->forbiddenExtensions());
+        return $this->localDriver->receive($file, $ticket, $config, $this->forbiddenExtensions(), $portal);
     }
 
     /**

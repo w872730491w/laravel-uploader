@@ -31,7 +31,7 @@ final readonly class LocalDriver implements UploadDriverInterface
     public function presign(array $config, PresignRequest $request, string $objectKey): PresignResult
     {
         $local = is_array($config['local'] ?? null) ? $config['local'] : [];
-        $disk = in_array($local['disk'] ?? 'public', ['public', 'local'], true)
+        $disk = in_array($local['disk'] ?? null, ['public', 'local'], true)
             ? (string) $local['disk']
             : 'public';
         $expireAt = now()->addSeconds(max(60, (int) ($config['expire_time'] ?? 1800)))->getTimestamp();
@@ -47,6 +47,7 @@ final readonly class LocalDriver implements UploadDriverInterface
             'allowed_mimes' => $request->allowedMimes,
             'expire_at' => $expireAt,
             'uploader_id' => $request->uploaderId,
+            'portal' => $request->portal,
             'expected_hash' => $request->hash,
         ];
 
@@ -80,8 +81,13 @@ final readonly class LocalDriver implements UploadDriverInterface
         string $ticketToken,
         array $config,
         array $forbiddenExtensions = [],
+        ?string $portal = null,
     ): UploadResult {
         $ticket = $this->decodeTicket($ticketToken);
+
+        if ($ticket['portal'] !== $portal) {
+            throw new UploaderException('上传凭证与当前端不匹配', 403);
+        }
 
         if (time() > $ticket['expire_at']) {
             throw new UploaderException('上传凭证已过期，请重新获取', 401);
@@ -161,6 +167,7 @@ final readonly class LocalDriver implements UploadDriverInterface
      *     allowed_mimes: list<string>,
      *     expire_at: int,
      *     uploader_id: ?int,
+     *     portal: ?string,
      *     expected_hash: ?string
      * }
      */
@@ -182,6 +189,7 @@ final readonly class LocalDriver implements UploadDriverInterface
             || ! is_int($decoded['expire_at'] ?? null)
             || ! is_array($decoded['allowed_extensions'] ?? null)
             || ! is_array($decoded['allowed_mimes'] ?? null)
+            || (isset($decoded['portal']) && ! is_string($decoded['portal']))
         ) {
             throw new UploaderException('上传凭证结构无效', 401);
         }
@@ -195,6 +203,7 @@ final readonly class LocalDriver implements UploadDriverInterface
             'allowed_mimes' => array_values(array_map('strval', $decoded['allowed_mimes'])),
             'expire_at' => $decoded['expire_at'],
             'uploader_id' => is_int($decoded['uploader_id'] ?? null) ? $decoded['uploader_id'] : null,
+            'portal' => $decoded['portal'] ?? null,
             'expected_hash' => is_string($decoded['expected_hash'] ?? null) ? $decoded['expected_hash'] : null,
         ];
     }

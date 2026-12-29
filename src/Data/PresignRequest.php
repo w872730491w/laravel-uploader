@@ -23,5 +23,7 @@ final readonly class PresignRequest
         public ?string $hash = null,
         public ?int $uploaderId = null,
         public ?string $localUploadUrl = null,
+        /** 由后端鉴权入口指定，启用后按端及上传主体分区。 */
+        public ?string $portal = null,
     ) {}
 }
